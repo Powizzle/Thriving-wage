@@ -7,6 +7,7 @@
 <style>
   :root { --ink:#16302b; --muted:#5b6f6a; --line:#d7e0dc; --bg:#f6f8f5; --card:#fff; --accent:#0b6e4f; --warn:#8a4b00; --warnbg:#fff4e0; }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
   main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
   h1 { font-size: 1.7rem; margin: 0 0 4px; }
@@ -30,6 +31,22 @@
   .alert { background:var(--warnbg); color:var(--warn); border:1px solid #f0d49a; border-radius:10px; padding:10px 14px; margin-bottom:10px; }
   .index { font-weight:600; margin: 4px 0 10px; }
   .notice { font-size:.85rem; color:var(--muted); margin-top:14px; }
+  nav.tabs { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 18px; }
+  nav.tabs button { font:inherit; padding:8px 14px; border:1px solid var(--line); background:var(--card); border-radius:999px; cursor:pointer; color:var(--ink); }
+  nav.tabs button[aria-selected=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  nav.tabs button:focus-visible, button.act:focus-visible { outline:3px solid #9fd5c1; outline-offset:2px; }
+  .preview { font-size:.8rem; background:#eef3f1; color:var(--muted); border-radius:6px; padding:2px 8px; margin-left:8px; font-weight:500; }
+  input[type=text] { width: 11rem; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  select { padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  textarea { width:100%; min-height:22rem; padding:12px; border:1px solid var(--line); border-radius:8px; font:inherit; line-height:1.5; }
+  table.cmp { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  table.cmp th, table.cmp td { text-align:right; padding:8px 6px; border-bottom:1px solid var(--line); }
+  table.cmp th:first-child, table.cmp td:first-child { text-align:left; }
+  table.cmp input { width:100%; min-width:5.5rem; }
+  .scroll { overflow-x:auto; }
+  .big { font-size:1.35rem; font-weight:700; }
+  .muted { color:var(--muted); font-size:.9rem; }
+  ul.plain { margin:8px 0; padding-left:1.2rem; }
   footer { margin-top:28px; font-size:.85rem; color:var(--muted); }
   a { color: var(--accent); }
 </style>
@@ -39,7 +56,15 @@
   <h1>Thriving Wage Calculator</h1>
   <p class="lead">A demo of the Thriving Wage formula v1.0. Enter your monthly costs to see three wage levels: what covers the bills, what stays livable, and what lets you thrive. Nothing you type leaves this page.</p>
 
-  <div class="grid">
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="calc" aria-selected="true">Calculator</button>
+    <button role="tab" data-tab="letters" aria-selected="false">Letters</button>
+    <button role="tab" data-tab="planner" aria-selected="false">Employer planner</button>
+    <button role="tab" data-tab="offer" aria-selected="false">Suggested offer</button>
+    <button role="tab" data-tab="cities" aria-selected="false">Compare cities</button>
+  </nav>
+
+  <div class="grid" id="tab-calc">
     <form class="card" id="form" autocomplete="off">
       <h2>Your monthly essentials (J$)</h2>
       <div id="groups"></div>
@@ -62,6 +87,59 @@
     </section>
   </div>
 
+  <section id="tab-letters" hidden>
+    <div class="card">
+      <h2>Letters <span class="preview">Preview</span></h2>
+      <p class="muted">Built from the figures in the Calculator tab. Edit it freely. You send it yourself; nothing is sent from this page.</p>
+      <label>Letter <select id="letterType">
+        <option value="adjust">Salary adjustment request</option>
+        <option value="counter">Counter offer</option>
+        <option value="phased">Phased increase request</option>
+        <option value="benefits">Benefits in place of salary</option>
+      </select></label>
+      <label>Your name <input type="text" id="lName" placeholder="Your name"></label>
+      <label>Employer or manager <input type="text" id="lEmployer" placeholder="Their name"></label>
+      <label>Job title <input type="text" id="lRole" placeholder="Your role"></label>
+      <label>Their offer or your current gross pay <input type="number" id="lOffer" min="0" step="1000" inputmode="numeric"></label>
+      <div class="sub"><textarea id="letterOut" aria-label="Letter text"></textarea></div>
+    </div>
+  </section>
+
+  <section id="tab-planner" hidden>
+    <div class="grid">
+      <form class="card" id="plannerForm" autocomplete="off">
+        <h2>Employer wage planner <span class="preview">Preview</span></h2>
+        <p class="muted">A simple version that works from average pay. Your entries stay on this page.</p>
+        <label>Number of staff <input type="number" id="pHead" min="1" step="1" value="20" inputmode="numeric"></label>
+        <label>Average gross pay per month <input type="number" id="pAvg" min="0" step="1000" value="180000" inputmode="numeric"></label>
+        <label>Staff who left in the last 12 months <input type="number" id="pLeft" min="0" step="1" value="6" inputmode="numeric"></label>
+        <label>Cost to replace one person (% of annual pay) <input type="number" id="pRepl" min="0" max="200" step="1" value="20" inputmode="numeric"></label>
+        <label>Lift pay to <select id="pTarget"><option value="livable">Livable Wage</option><option value="thriving">Thriving Wage</option></select></label>
+      </form>
+      <section class="card" aria-live="polite"><h2>What it would take</h2><div id="plannerOut"></div></section>
+    </div>
+  </section>
+
+  <section id="tab-offer" hidden>
+    <div class="grid">
+      <form class="card" id="offerForm" autocomplete="off">
+        <h2>Suggested offer <span class="preview">Preview</span></h2>
+        <p class="muted">How the negotiation room finds middle ground. The worker's figures come from the Calculator tab. In the real app the employer's ceiling stays private to the employer.</p>
+        <label>Employer's budget ceiling, gross per month <input type="number" id="oCeiling" min="0" step="1000" value="230000" inputmode="numeric"></label>
+        <label>Worker's ask, gross per month (optional) <input type="number" id="oAsk" min="0" step="1000" inputmode="numeric"></label>
+      </form>
+      <section class="card" aria-live="polite"><h2>Suggestion only. You decide.</h2><div id="offerOut"></div></section>
+    </div>
+  </section>
+
+  <section id="tab-cities" hidden>
+    <div class="card">
+      <h2>Compare three cities <span class="preview">Preview</span></h2>
+      <p class="muted">What take-home pay in each city buys the life your Calculator figures describe? In this preview you enter the cost difference and exchange rate yourself; the full app fills them in from live data. The cities and numbers below are examples, not real data.</p>
+      <div class="scroll"><table class="cmp" id="citiesTable"></table></div>
+    </div>
+  </section>
+
   <footer>
     Country shown: Jamaica, 2026 payroll rules. The cost figures loaded at the start are illustrative, not survey data.
     This demo informs and does not advise; you decide what to ask for and what to accept.
@@ -71,6 +149,9 @@
 
 <script type="module">
 import { calculate, ESSENTIAL_GROUPS } from './src/thriving-wage.js';
+import { suggestOffer } from './src/negotiation.js';
+import { planWages } from './src/planner.js';
+import { equivalentTakeHome } from './src/global.js';
 
 const LABELS = {
   housing: 'Housing', utilities: 'Utilities', food: 'Food', transport: 'Transport',
@@ -105,6 +186,8 @@ function levelCard(title, what, l, cls = '') {
     </div></div>`;
 }
 
+let R = null;
+
 function render() {
   $('condRow').hidden = !$('hasCondition').checked;
   const essentials = {};
@@ -133,7 +216,125 @@ function render() {
   $('status').textContent = pack.status === 'expert_checked'
     ? 'These rules have been checked by a local expert.'
     : 'These rules for Jamaica have not yet been checked by a local expert. Treat gross figures as estimates.';
+  R = r;
+  renderExtras();
 }
+
+// ---------- Tabs ----------
+const tabs = [...document.querySelectorAll('nav.tabs button')];
+for (const b of tabs) b.addEventListener('click', () => {
+  for (const t of tabs) {
+    const on = t === b;
+    t.setAttribute('aria-selected', on);
+    $('tab-' + t.dataset.tab).hidden = !on;
+  }
+});
+
+// ---------- Letters ----------
+function letterText() {
+  const name = $('lName').value.trim() || '[Your name]';
+  const to = $('lEmployer').value.trim() || '[Name]';
+  const role = $('lRole').value.trim() || '[job title]';
+  const offer = num('lOffer');
+  const ask = money(R.minimumAskGrossMonthly), liv = money(R.livable.grossMonthly), thr = money(R.thriving.grossMonthly);
+  const offerLine = offer != null ? money(offer) + ' gross a month' : '[amount]';
+  const going = R.goingRate.grossMonthly != null
+    ? ` The going rate for this role is about ${money(R.goingRate.grossMonthly)} a month.` : '';
+  const basis = `I have worked out what this role needs to pay using the Thriving Wage method, which starts from real monthly living costs. A livable salary for my situation is ${liv} gross a month, and a salary that would let me give my best to the work is ${thr}.${going}`;
+  const close = `Thank you for considering this. I value this role and want to find an arrangement that works for both of us.\n\nKind regards,\n${name}`;
+  const body = {
+    adjust: `I am writing to ask for a review of my salary as ${role}. My current pay is ${offerLine}.\n\n${basis}\n\nI am asking for an adjustment to at least ${ask} gross a month. Could we meet this week or next to discuss it?`,
+    counter: `Thank you for the offer of ${offerLine} for the ${role} position. I am glad to be considered and would like to accept on terms that work for us both.\n\n${basis}\n\nI would like to propose ${ask} gross a month. I am happy to talk through how I arrived at this figure.`,
+    phased: `Thank you for discussing my salary as ${role}. I understand that ${ask} gross a month may not be possible right away.\n\n${basis}\n\nIf the full amount cannot be met now, would you be able to put a plan in place to reach it in steps? For example, an increase now, a second step within 12 months, and a review date we agree today. I would welcome your proposal for the dates and amounts.`,
+    benefits: `Thank you for discussing my salary as ${role}. If the budget for pay is fixed at ${offerLine}, I would like to explore closing the gap in other ways.\n\n${basis}\n\nBenefits that would make a real difference to me include health cover, a transport or lunch subsidy, remote working days, paid training and extra leave. Could we agree a package whose total value reaches ${ask} a month?`,
+  }[$('letterType').value];
+  return `Dear ${to},\n\n${body}\n\n${close}`;
+}
+let letterEdited = false;
+$('letterOut').addEventListener('input', () => { letterEdited = true; });
+for (const id of ['letterType', 'lName', 'lEmployer', 'lRole', 'lOffer']) {
+  $(id).addEventListener('input', () => { letterEdited = false; renderLetter(); });
+}
+function renderLetter() { if (!letterEdited) $('letterOut').value = letterText(); }
+
+// ---------- Employer planner ----------
+function renderPlanner() {
+  const target = $('pTarget').value;
+  const p = planWages({
+    headcount: num('pHead') ?? 0, averageGross: num('pAvg') ?? 0, leaversLastYear: num('pLeft') ?? 0,
+    replacementCostPct: (num('pRepl') ?? 20) / 100, targetGross: R[target].grossMonthly,
+  }, pack);
+  const label = target === 'livable' ? 'Livable Wage' : 'Thriving Wage';
+  let html = `<p class="muted">Target: the ${label} from the Calculator tab, ${money(R[target].grossMonthly)} gross a month.</p>`;
+  if (p.annualLiftCost === 0) {
+    html += `<p class="big">Average pay already meets the ${label}.</p>`;
+  } else {
+    html += `<p>Yearly cost to lift average pay to the ${label}, including employer contributions</p><p class="big">${money(p.annualLiftCost)}</p>
+      <p>Turnover is costing about <b>${money(p.turnoverCostNow)}</b> a year now (${money(p.costPerLeaver)} per person replaced).</p>
+      <p><b>Break-even:</b> the increase pays for itself if about <b>${p.leaversToAvoid.toFixed(1)}</b> fewer people leave each year.
+      ${p.coveredByTurnoverAlone ? 'That is within the number who left last year.' : 'That is more than left last year, so part of the payoff would need to come from lower absence or higher output.'}</p>`;
+  }
+  html += `<p class="muted">This is a break-even target, not a promised return. It uses average pay, so it understates the cost where some staff earn far below the average.</p>`;
+  $('plannerOut').innerHTML = html;
+}
+$('plannerForm').addEventListener('input', renderPlanner);
+
+// ---------- Suggested offer ----------
+function renderOffer() {
+  const s = suggestOffer({
+    minimumViable: R.minimumViable.grossMonthly, livable: R.livable.grossMonthly, thriving: R.thriving.grossMonthly,
+    goingRate: R.goingRate.grossMonthly ?? 0, legalMinimum: R.legalMinimumGrossMonthly,
+    ceiling: num('oCeiling') ?? 0, ask: num('oAsk'),
+  });
+  let html = `<p class="muted">Fair range for this worker: ${money(s.targetRange.low)} to ${money(s.targetRange.high)} gross a month.</p>`;
+  if (s.type === 'below_legal_minimum') {
+    html += `<div class="alert">This budget is below the legal minimum wage of ${money(R.legalMinimumGrossMonthly)} a month. No offer can be suggested.</div>`;
+  } else {
+    html += `<p>Suggested offer now</p><p class="big">${money(s.amountNow)} gross a month</p>`;
+    if (s.type === 'ceiling_plus_benefits') html += `<p>Close the remaining gap of ${money(s.benefitsGap)} a month with benefits, such as health cover, a transport subsidy, remote days or paid training.</p>`;
+    if (s.type === 'phased_plan') html += `<p>Because the budget is below the fair range, add a written plan:</p><ul class="plain">${s.steps.map((x) => `<li>${money(x.amount)} within ${x.afterMonths} months</li>`).join('')}</ul>`;
+    if (s.type === 'meets_thriving') html += `<p>The budget covers the top of the fair range.</p>`;
+    if (s.flags.includes('below_minimum_viable')) html += `<div class="alert">This amount is below the worker's Minimum Viable Wage. It does not cover their essential bills today.</div>`;
+    if (s.flags.includes('below_going_rate')) html += `<div class="alert">This amount is below the going rate for the role.</div>`;
+  }
+  $('offerOut').innerHTML = html;
+}
+$('offerForm').addEventListener('input', renderOffer);
+
+// ---------- Compare cities ----------
+const CITIES = [
+  { name: 'Toronto', cur: 'CAD', ratio: 2.1, fx: 0.0088, move: 30000 },
+  { name: 'London', cur: 'GBP', ratio: 2.4, fx: 0.0050, move: 40000 },
+  { name: 'Port of Spain', cur: 'TTD', ratio: 1.2, fx: 0.043, move: 15000 },
+];
+function buildCities() {
+  const rows = [
+    ['City', (c, i) => `<input type="text" id="c${i}name" value="${c.name}" aria-label="City ${i + 1} name">`],
+    ['Currency', (c, i) => `<input type="text" id="c${i}cur" value="${c.cur}" maxlength="3" aria-label="City ${i + 1} currency">`],
+    ['Costs compared with home (1 = same)', (c, i) => `<input type="number" id="c${i}ratio" value="${c.ratio}" min="0" step="0.05" aria-label="City ${i + 1} cost ratio">`],
+    ['Exchange rate (their currency per J$1)', (c, i) => `<input type="number" id="c${i}fx" value="${c.fx}" min="0" step="0.0001" aria-label="City ${i + 1} exchange rate">`],
+    ['Extra monthly cost of the move (J$)', (c, i) => `<input type="number" id="c${i}move" value="${c.move}" min="0" step="1000" aria-label="City ${i + 1} move costs">`],
+  ];
+  let html = rows.map(([label, cell]) => `<tr><th scope="row">${label}</th>${CITIES.map((c, i) => `<td>${cell(c, i)}</td>`).join('')}</tr>`).join('');
+  for (const [key, label] of [['minimumViable', 'To keep your current essentials'], ['livable', 'Livable there'], ['thriving', 'Thriving there']]) {
+    html += `<tr><th scope="row">${label} (take-home / month)</th>${CITIES.map((c, i) => `<td><b id="c${i}${key}"></b></td>`).join('')}</tr>`;
+  }
+  $('citiesTable').innerHTML = html;
+  $('citiesTable').addEventListener('input', renderCities);
+}
+function renderCities() {
+  CITIES.forEach((c, i) => {
+    const cur = ($(`c${i}cur`).value.trim() || '').toUpperCase().replace(/[^A-Z]/g, '');
+    for (const key of ['minimumViable', 'livable', 'thriving']) {
+      const e = equivalentTakeHome({ homeNet: R[key].netMonthly, costRatio: num(`c${i}ratio`) ?? 1,
+        fxRate: num(`c${i}fx`) ?? 0, moveCosts: num(`c${i}move`) ?? 0 });
+      $(`c${i}${key}`).textContent = `${cur} ${Math.round(e.inHostCurrency).toLocaleString('en')}`;
+    }
+  });
+}
+buildCities();
+
+function renderExtras() { renderLetter(); renderPlanner(); renderOffer(); renderCities(); }
 
 $('form').addEventListener('input', render);
 render();

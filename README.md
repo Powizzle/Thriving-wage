@@ -19,7 +19,7 @@ Each figure is converted from take-home pay to the gross salary an employer woul
 Early stage. This repository holds:
 
 - the **formula, version 1.0**, as a small tested reference implementation ([`src/thriving-wage.js`](src/thriving-wage.js));
-- a **demo calculator** that runs in the browser ([`index.html`](index.html));
+- a **demo** that runs in the browser ([`index.html`](index.html)): the calculator, plus simple previews of the letters, the employer wage planner, the suggested offer rules and the three-city comparison;
 - the first **country pack**, Jamaica ([`packs/jamaica.json`](packs/jamaica.json)), not yet checked by a local payroll expert;
 - the **product specification** for the full app ([`docs/spec.md`](docs/spec.md));
 - a **12-month roadmap** ([`ROADMAP.md`](ROADMAP.md)).
