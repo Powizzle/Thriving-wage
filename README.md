@@ -12,7 +12,7 @@ Most pay tools start from what the market pays. Thriving Wage starts from what a
 
 Each figure is converted from take-home pay to the gross salary an employer would need to offer, using the payroll rules of the person's country.
 
-**[Try the demo calculator](https://powizzle.github.io/thriving-wage/)**
+**[Try the demo calculator](https://powizzle.github.io/Thriving-wage/)**
 
 ## Status
 
