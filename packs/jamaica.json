@@ -1,0 +1,37 @@
+{
+  "country": "JM",
+  "name": "Jamaica",
+  "currency": "JMD",
+  "status": "not_yet_checked",
+  "effectiveFrom": "2026-07-01",
+  "standardHoursPerWeek": 40,
+  "minimumWage": { "amount": 17000, "per": "week", "source": "https://jis.gov.jm/minimum-wage-moves-to-17000-on-july-1/" },
+  "employee": {
+    "contributions": [
+      { "id": "nis", "label": "National Insurance (NIS)", "rate": 0.03, "annualEarningsCap": 5000000, "base": "gross" },
+      { "id": "nht", "label": "National Housing Trust (NHT)", "rate": 0.02, "base": "gross" },
+      { "id": "edtax", "label": "Education Tax", "rate": 0.0225, "base": "gross_less", "less": ["nis"] }
+    ],
+    "incomeTax": {
+      "deductBeforeTax": ["nis"],
+      "annualThreshold": 1902360,
+      "bands": [
+        { "upToAnnual": 6000000, "rate": 0.25 },
+        { "rate": 0.30 }
+      ]
+    }
+  },
+  "employer": {
+    "contributions": [
+      { "id": "nis", "label": "NIS", "rate": 0.03, "annualEarningsCap": 5000000, "base": "gross" },
+      { "id": "nht", "label": "NHT", "rate": 0.03, "base": "gross" },
+      { "id": "edtax", "label": "Education Tax", "rate": 0.035, "base": "gross_less", "less": ["nis"] },
+      { "id": "heart", "label": "HEART", "rate": 0.03, "base": "gross" }
+    ]
+  },
+  "sources": [
+    "https://taxsummaries.pwc.com/jamaica/individual/other-taxes",
+    "https://taxsummaries.pwc.com/jamaica/individual/taxes-on-personal-income",
+    "https://jis.gov.jm/increase-in-income-tax-threshold-now-in-effect/"
+  ]
+}

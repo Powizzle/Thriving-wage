@@ -1,0 +1,8 @@
+{
+  "name": "thriving-wage",
+  "version": "0.1.0",
+  "description": "Reference implementation of the Thriving Wage formula v1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": { "test": "node --test" }
+}

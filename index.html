@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thriving Wage Calculator — formula demo</title>
+<style>
+  :root { --ink:#16302b; --muted:#5b6f6a; --line:#d7e0dc; --bg:#f6f8f5; --card:#fff; --accent:#0b6e4f; --warn:#8a4b00; --warnbg:#fff4e0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 0 0 12px; }
+  p.lead { color: var(--muted); margin: 0 0 20px; max-width: 62ch; }
+  .grid { display:grid; gap:20px; grid-template-columns: 1fr; }
+  @media (min-width: 820px) { .grid { grid-template-columns: 1fr 1fr; align-items:start; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  label { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:6px 0; font-size:.95rem; }
+  input[type=number] { width: 9.5rem; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; text-align:right; }
+  input[type=checkbox] { width:1.1rem; height:1.1rem; }
+  input:focus-visible { outline: 3px solid #9fd5c1; outline-offset: 1px; }
+  .sub { border-top:1px solid var(--line); margin-top:12px; padding-top:12px; }
+  .level { border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+  .level h3 { margin:0; font-size:1rem; }
+  .level .what { color:var(--muted); font-size:.85rem; margin:2px 0 8px; }
+  .figs { display:flex; flex-wrap:wrap; gap:6px 22px; font-variant-numeric: tabular-nums; }
+  .figs div span { display:block; font-size:.75rem; color:var(--muted); }
+  .figs div b { font-size:1.15rem; }
+  .thriving { border-color: var(--accent); background:#f0f8f4; }
+  .alert { background:var(--warnbg); color:var(--warn); border:1px solid #f0d49a; border-radius:10px; padding:10px 14px; margin-bottom:10px; }
+  .index { font-weight:600; margin: 4px 0 10px; }
+  .notice { font-size:.85rem; color:var(--muted); margin-top:14px; }
+  footer { margin-top:28px; font-size:.85rem; color:var(--muted); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Thriving Wage Calculator</h1>
+  <p class="lead">A demo of the Thriving Wage formula v1.0. Enter your monthly costs to see three wage levels: what covers the bills, what stays livable, and what lets you thrive. Nothing you type leaves this page.</p>
+
+  <div class="grid">
+    <form class="card" id="form" autocomplete="off">
+      <h2>Your monthly essentials (J$)</h2>
+      <div id="groups"></div>
+
+      <div class="sub">
+        <label>Ongoing health condition with regular costs? <input type="checkbox" id="hasCondition"></label>
+        <label id="condRow" hidden>Monthly condition costs <input type="number" id="conditionCosts" min="0" step="500" value="15000" inputmode="numeric"></label>
+      </div>
+      <div class="sub">
+        <label>Your current take-home pay (optional) <input type="number" id="currentNetPay" min="0" step="1000" inputmode="numeric"></label>
+        <label>Going rate for your role, gross (optional) <input type="number" id="goingRate" min="0" step="1000" inputmode="numeric"></label>
+        <label>Expected inflation (%) <input type="number" id="inflation" min="0" max="100" step="0.1" value="5" inputmode="decimal"></label>
+      </div>
+    </form>
+
+    <section class="card" aria-live="polite">
+      <h2>Your results</h2>
+      <div id="out"></div>
+      <p class="notice" id="status"></p>
+    </section>
+  </div>
+
+  <footer>
+    Country shown: Jamaica, 2026 payroll rules. The cost figures loaded at the start are illustrative, not survey data.
+    This demo informs and does not advise; you decide what to ask for and what to accept.
+    <a href="docs/spec.md">Read the specification</a>.
+  </footer>
+</main>
+
+<script type="module">
+import { calculate, ESSENTIAL_GROUPS } from './src/thriving-wage.js';
+
+const LABELS = {
+  housing: 'Housing', utilities: 'Utilities', food: 'Food', transport: 'Transport',
+  phoneInternet: 'Phone and internet', health: 'Health', childcareSchooling: 'Childcare and schooling',
+  clothingPersonal: 'Clothing and personal care', familySupport: 'Support for family', minDebtPayments: 'Minimum debt payments',
+};
+const SAMPLE = { housing: 60000, utilities: 12000, food: 45000, transport: 20000, phoneInternet: 8000,
+  health: 5000, childcareSchooling: 0, clothingPersonal: 8000, familySupport: 10000, minDebtPayments: 0 };
+
+const $ = (id) => document.getElementById(id);
+const money = (n) => 'J$' + Math.round(n).toLocaleString('en-JM');
+const num = (id) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : undefined; };
+
+const groups = $('groups');
+for (const g of ESSENTIAL_GROUPS) {
+  const label = document.createElement('label');
+  label.textContent = LABELS[g] + ' ';
+  const input = document.createElement('input');
+  Object.assign(input, { type: 'number', id: 'g_' + g, min: 0, step: 500, value: SAMPLE[g], inputMode: 'numeric' });
+  label.append(input);
+  groups.append(label);
+}
+
+const pack = await (await fetch('./packs/jamaica.json')).json();
+
+function levelCard(title, what, l, cls = '') {
+  return `<div class="level ${cls}"><h3>${title}</h3><p class="what">${what}</p>
+    <div class="figs">
+      <div><span>Take-home / month</span><b>${money(l.netMonthly)}</b></div>
+      <div><span>Gross / month</span><b>${money(l.grossMonthly)}</b></div>
+      <div><span>Gross / hour</span><b>${money(l.grossHourly)}</b></div>
+    </div></div>`;
+}
+
+function render() {
+  $('condRow').hidden = !$('hasCondition').checked;
+  const essentials = {};
+  for (const g of ESSENTIAL_GROUPS) essentials[g] = num('g_' + g) ?? 0;
+  const r = calculate({
+    essentials,
+    hasCondition: $('hasCondition').checked,
+    conditionCosts: num('conditionCosts') ?? 0,
+    currentNetPay: num('currentNetPay'),
+    goingRateGross: num('goingRate'),
+    settings: { inflation: (num('inflation') ?? 5) / 100 },
+  }, pack);
+
+  let html = '';
+  if (r.goingRate.alert) {
+    html += `<div class="alert" role="status"><b>The going rate for this role is ${money(r.goingRate.grossMonthly)} a month.</b> Ask for at least this.</div>`;
+  }
+  if (r.index) {
+    html += `<p class="index">Thriving Wage Index: ${r.index.value.toFixed(2)} (${r.index.band})</p>`;
+  }
+  html += levelCard('Minimum Viable Wage', "Covers this month's essential bills and nothing else.", r.minimumViable);
+  html += levelCard('Livable Wage', 'Still covers the essentials a year from now, with a small margin.', r.livable);
+  html += levelCard('Thriving Wage', 'Adds wants, savings, an emergency fund and room to grow.', r.thriving, 'thriving');
+  html += `<p><b>Minimum ask: ${money(r.minimumAskGrossMonthly)} gross a month.</b> This is the highest of your Minimum Viable Wage, the going rate and the legal minimum wage (${money(r.legalMinimumGrossMonthly)}).</p>`;
+  $('out').innerHTML = html;
+  $('status').textContent = pack.status === 'expert_checked'
+    ? 'These rules have been checked by a local expert.'
+    : 'These rules for Jamaica have not yet been checked by a local expert. Treat gross figures as estimates.';
+}
+
+$('form').addEventListener('input', render);
+render();
+</script>
+</body>
+</html>
